@@ -1,4 +1,12 @@
 <?php
+// Start session and check if user is authenticated
+session_start();
+
+if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header('Location: index.php');
+    exit();
+}
+
 include 'config/conn.php';
 if (!$conn) {
     die("DB connection failed");
@@ -46,9 +54,18 @@ $records = $stmt->get_result();
     <title>PHILIP</title>
     <link rel="stylesheet" href="assets/bootstrap/css/bootstrap.min.css">
     <link rel="stylesheet" href="assets/css/Navbar-Centered-Links-icons.css">
+    <style>
+        tbody tr:hover {
+            background-color: #d0d0d0 !important;
+            transition: background-color 0.2s ease;
+        }
+        tbody tr:hover td {
+            background-color: #d0d0d0 !important;
+        }
+    </style>
 </head>
 
-<body style="background: var(--bs-gray-400);text-align: center;">
+<body style="background: var(--bs-gray-400);text-align: center;padding-top: 80px;">
     <?php include 'nav.php'; ?>
 
     <div class="container" style="height: 131px;">
@@ -84,7 +101,7 @@ $records = $stmt->get_result();
                     </tr>
                     <?php else: ?>
                         <?php while ($row = $records->fetch_assoc()): ?>
-                    <tr>
+                    <tr onclick="window.location.href='truck.php?plate=<?php echo urlencode($row['number_plate']); ?>';" style="cursor: pointer;">
                         <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['service_date']); ?></td>
                         <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['number_plate']); ?></td>
                         <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['jobcard_number']); ?></td>

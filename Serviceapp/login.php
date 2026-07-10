@@ -1,5 +1,5 @@
 <?php
-// Start session for user authentication
+// Start session for authentication
 session_start();
 
 // Load database connection configuration
@@ -47,16 +47,15 @@ $stmt->execute();
 $result = $stmt->get_result();
 $user = $result->fetch_assoc();
 
-// Verify password and set session if valid
+// Verify password and redirect if valid
 if ($user && password_verify($password, $user['password'])) {
-    // Regenerate session ID for security
-    session_regenerate_id(true);
-    // Store user information in session
+    // Set session variables for authenticated user
     $_SESSION['user_id'] = $user['user_id'];
     $_SESSION['username'] = $user['username'];
-    $_SESSION['full_name'] = $user['full_name'];
     $_SESSION['user_type'] = $user['user_type'];
     $_SESSION['email'] = $user['email'];
+    $_SESSION['logged_in'] = true;
+    
     // Redirect to home page after successful login
     header('Location: home.php');
     exit;

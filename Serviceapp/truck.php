@@ -1,4 +1,12 @@
 <?php
+// Start session and check if user is authenticated
+session_start();
+
+if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header('Location: index.php');
+    exit();
+}
+
 include 'config/conn.php';
 if (!$conn) {
     die("DB connection failed");
@@ -18,20 +26,52 @@ if ($result->num_rows == 0) {
 $truck = $result->fetch_assoc();
 $truck_id = $truck['truck_id'];
 $stmt->close();
+
+$error_message = '';
+$success_message = '';
+
 // Handle POST
 if ($_SERVER['REQUEST_METHOD'] == 'POST') {
-    $odometer = $_POST['kilometer'];
-    $date = $_POST['date'];
-    $jc_number = $_POST['jc_number'];
-    $mechanic = $_POST['mechanic'];
-    $next_due = $odometer + 10000; // assume next service at +10k km
-    $stmt = $conn->prepare("INSERT INTO service_records (truck_id, service_date, service_kilometers, next_due_kilometers, jobcard_number, created_by) VALUES (?, ?, ?, ?, ?, ?)");
-    $stmt->bind_param("isiiis", $truck_id, $date, $odometer, $next_due, $jc_number, $mechanic);
-    $stmt->execute();
-    $stmt->close();
-    // Redirect to keep GET
-    header("Location: truck.php?plate=" . urlencode($plate));
-    exit;
+    $odometer = isset($_POST['kilometer']) ? intval($_POST['kilometer']) : 0;
+    $date = trim($_POST['date'] ?? '');
+    $jc_number = trim($_POST['jc_number'] ?? '');
+    $mechanic = isset($_POST['mechanic']) ? intval($_POST['mechanic']) : 0;
+    $next_due = $odometer + 20000; // assume next service at +20k km
+
+    if ($jc_number === '' || !preg_match('/^[0-9]{2}\/[0-9]{1,4}$/', $jc_number)) {
+        $error_message = 'JC number must use the format YY/NNN or YY/NNNN, e.g. 26/107 or 25/2000.';
+    } else {
+        $check_stmt = $conn->prepare('SELECT service_id FROM service_records WHERE truck_id = ? AND jobcard_number = ? LIMIT 1');
+        if ($check_stmt) {
+            $check_stmt->bind_param('is', $truck_id, $jc_number);
+            $check_stmt->execute();
+            $check_stmt->store_result();
+            if ($check_stmt->num_rows > 0) {
+                $error_message = 'A service record with this jobcard number already exists for this truck.';
+            }
+            $check_stmt->close();
+        } else {
+            $error_message = 'Unable to validate jobcard number: ' . $conn->error;
+        }
+    }
+
+    if ($error_message === '') {
+        $stmt = $conn->prepare("INSERT INTO service_records (truck_id, service_date, service_kilometers, next_due_kilometers, jobcard_number, created_by) VALUES (?, ?, ?, ?, ?, ?)");
+        if ($stmt) {
+            $stmt->bind_param("isiisi", $truck_id, $date, $odometer, $next_due, $jc_number, $mechanic);
+            if ($stmt->execute()) {
+                $success_message = 'Service record added successfully.';
+                // Redirect to keep GET and avoid form resubmission
+                header("Location: truck.php?plate=" . urlencode($plate));
+                exit;
+            } else {
+                $error_message = 'Unable to save service record: ' . $stmt->error;
+            }
+            $stmt->close();
+        } else {
+            $error_message = 'Unable to save service record: ' . $conn->error;
+        }
+    }
 }
 // Query records
 $query = "SELECT sr.service_date, sr.jobcard_number, sr.service_kilometers, sr.next_due_kilometers, m.mechanic_name as mechanic
@@ -60,7 +100,7 @@ $mechanics_result = $conn->query($mechanics_query);
     <link rel="stylesheet" href="assets/css/Navbar-Centered-Links-icons.css">
 </head>
 
-<body style="background: var(--bs-gray-400);text-align: center;">
+<body style="background: var(--bs-gray-400);text-align: center;padding-top: 80px;">
     <?php include 'nav.php'; ?>
 
     <div class="container" style="height: 71px;">
@@ -74,11 +114,14 @@ $mechanics_result = $conn->query($mechanics_query);
                     <div class="card">
                         <h1 class="d-md-flex flex-column-reverse justify-content-center align-items-center align-content-center justify-content-md-center" style="height: 69.2px;background: var(--bs-black);color: var(--bs-gray-400);"><?php echo htmlspecialchars($plate); ?></h1>
                         <div class="card-body" style="width: 708PX;">
+                            <?php if ($error_message): ?>
+                                <div class="alert alert-danger" role="alert"><?php echo htmlspecialchars($error_message); ?></div>
+                            <?php endif; ?>
                             <form style="display: block;position: relative;width: 708PX;" method="post">
-                                <div style="width: 708px;display: flex;position: relative;"><label class="form-label d-md-flex align-items-md-center" style="padding-top: 0px;margin-right: 15px;">ODOMETER</label><input class="form-control" type="number" name="kilometer" max="100000" min="0" placeholder="000000" style="height: 38px;margin-right: 0px;width: 350.7px;"></div>
-                                <div style="display: flex;margin: 0px;margin-top: 18px;"><label class="form-label d-md-flex align-items-md-center" style="width: 88.3px;padding-bottom: 0px;margin-bottom: 0px;padding-left: 0px;padding-right: 0px;padding-top: 0px;margin-right: 15px;">JC NUMBER</label><input class="form-control" type="text" style="width: 350PX;" name="jc_number" placeholder="JC/N/1234" autocomplete="off"></div>
+                                <div style="width: 708px;display: flex;position: relative;"><label class="form-label d-md-flex align-items-md-center" style="padding-top: 0px;margin-right: 15px;">ODOMETER</label><input class="form-control" type="number" name="kilometer" max="100000" min="0" placeholder="000000" style="height: 38px;margin-right: 0px;width: 350.7px;" required></div>
+                                <div style="display: flex;margin: 0px;margin-top: 18px;"><label class="form-label d-md-flex align-items-md-center" style="width: 88.3px;padding-bottom: 0px;margin-bottom: 0px;padding-left: 0px;padding-right: 0px;padding-top: 0px;margin-right: 15px;">JC NUMBER</label><input class="form-control" type="text" style="width: 350PX;" name="jc_number" placeholder="26/107 or 25/2000" pattern="[0-9]{2}/[0-9]{1,4}" title="Format YY/NNN or YY/NNNN" autocomplete="off" required></div>
                                 <div style="display: flex;margin: 0px;margin-top: 18px;"><label class="form-label d-md-flex align-items-md-center" style="width: 88.3px;padding-bottom: 0px;margin-bottom: 0px;padding-left: 0px;padding-right: 0px;padding-top: 0px;margin-right: 15px;">DATE</label><input class="form-control" type="date" style="width: 350PX;" name="date" required></div>
-                                <div style="display: flex;margin: 0px;margin-top: 18px;"><label class="form-label d-md-flex align-items-md-center" style="width: 88.3px;padding-bottom: 0px;margin-bottom: 0px;padding-left: 0px;padding-right: 0px;margin-right: 15px;">MECHANIC</label><select class="form-select" style="width: 352px;margin-left: -1px;" name="mechanic">
+                                <div style="display: flex;margin: 0px;margin-top: 18px;"><label class="form-label d-md-flex align-items-md-center" style="width: 88.3px;padding-bottom: 0px;margin-bottom: 0px;padding-left: 0px;padding-right: 0px;margin-right: 15px;">MECHANIC</label><select class="form-select" style="width: 352px;margin-left: -1px;" name="mechanic" required>
                                     <?php while ($mech = $mechanics_result->fetch_assoc()): ?>
                                     <option value="<?php echo $mech['mechanic_id']; ?>"><?php echo htmlspecialchars($mech['mechanic_name']); ?></option>
                                     <?php endwhile; ?>

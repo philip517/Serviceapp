@@ -1,8 +1,13 @@
 <?php
-// editUser.php - Edit User Page
-// Start session to manage user login state
+// Start session and check if user is authenticated
 session_start();
 
+if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header('Location: index.php');
+    exit();
+}
+
+// editUser.php - Edit User Page
 // Database connection parameters
 $servername = "localhost";
 $username = "root";
@@ -86,7 +91,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['user_id'])) {
     <link rel="stylesheet" href="assets/css/Navbar-Centered-Links-icons.css">
 </head>
 
-<body>
+<body style="padding-top: 80px;">
   <?php include 'nav.php'; ?>
     
     <section class="py-4 py-xl-5">

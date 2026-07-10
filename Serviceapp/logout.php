@@ -1,20 +1,18 @@
 <?php
-// Start session to access current session data
+// Start session to access session variables
 session_start();
 
-// Clear all session variables
+// Remove all session variables
 $_SESSION = [];
 
-// If session uses cookies, remove the session cookie by setting it to expire
-if (ini_get('session.use_cookies')) {
-    $params = session_get_cookie_params();
-    setcookie(session_name(), '', time() - 42000,
-        $params['path'], $params['domain'], $params['secure'], $params['httponly']
-    );
-}
-
-// Destroy the session completely
+// Destroy the session
 session_destroy();
+
+// Prevent browser caching to block back button access after logout
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Cache-Control: post-check=0, pre-check=0');
+header('Pragma: no-cache');
+header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
 
 // Redirect user to the login page after logout
 header('Location: index.php');

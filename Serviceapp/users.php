@@ -1,8 +1,13 @@
 <?php
-// users.php - User Management Page
-// Start session to check user permissions
+// Start session and check if user is authenticated
 session_start();
 
+if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header('Location: index.php');
+    exit();
+}
+
+// users.php - User Management Page
 // Database connection parameters
 $servername = "localhost";
 $username = "root";

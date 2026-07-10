@@ -1,3 +1,12 @@
+<?php
+// Start session and check if user is authenticated
+session_start();
+
+if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header('Location: index.php');
+    exit();
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -11,8 +20,6 @@
 
 <body>
     <?php
-    // Start session to manage user login state
-    session_start();
     
     // Database connection parameters
     $servername = "localhost";
@@ -76,7 +83,7 @@
 
     <?php include 'nav.php'; ?>
     
-    <section class="py-4 py-xl-5">
+    <section class="py-4 py-xl-5" style="padding-top: 80px;">
         <div class="container" style="border-radius: 3px;">
             <div class="row mb-5">
                 <div class="col-md-8 col-xl-6 text-center mx-auto">

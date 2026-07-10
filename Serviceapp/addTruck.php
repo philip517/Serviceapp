@@ -1,4 +1,12 @@
 <?php
+// Start session and check if user is authenticated
+session_start();
+
+if (!isset($_SESSION['logged_in']) || $_SESSION['logged_in'] !== true) {
+    header('Location: index.php');
+    exit();
+}
+
 // Include the database connection file
 require_once __DIR__ . '/config/conn.php';
 
@@ -79,7 +87,7 @@ if ($conn) {
     <link rel="stylesheet" href="assets/css/Navbar-Centered-Links-icons.css">
 </head>
 
-<body style="background: var(--bs-gray-400);text-align: center;height: 690.2px;">
+<body style="background: var(--bs-gray-400);text-align: center;height: 690.2px;padding-top: 80px;">
     <?php include 'nav.php'; ?>
     <div class="container" style="height: 71px;">
         <div></div>
