@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 // Query records
 $query = "SELECT sr.service_date, sr.jobcard_number, sr.service_kilometers, sr.next_due_kilometers, m.mechanic_name as mechanic
           FROM service_records sr
-          JOIN mechanic m ON sr.created_by = m.mechanic_id
+          LEFT JOIN mechanic m ON sr.created_by = m.mechanic_id
           WHERE sr.truck_id = ?
           ORDER BY sr.service_date DESC";
 $stmt = $conn->prepare($query);
@@ -154,7 +154,7 @@ $mechanics_result = $conn->query($mechanics_query);
                         <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['jobcard_number']); ?></td>
                         <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['service_kilometers']); ?></td>
                         <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['next_due_kilometers']); ?></td>
-                        <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['mechanic']); ?></td>
+                        <td style="text-align: center;color: var(--bs-black);background: var(--bs-table-border-color);border-style: none;"><?php echo htmlspecialchars($row['mechanic'] ?? ''); ?></td>
                     </tr>
                     <?php endwhile; ?>
                 </tbody>

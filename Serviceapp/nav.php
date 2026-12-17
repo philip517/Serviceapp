@@ -15,6 +15,7 @@
                     <a class="dropdown-toggle nav-link" aria-expanded="false" data-bs-toggle="dropdown" href="#" style="font-weight: bold;">MORE</a>
                     <div class="dropdown-menu">
                         <a class="dropdown-item" href="addTruck.php">Add Truck</a>
+                        <a class="dropdown-item" href="import.php">Import Excel</a>
                         <a class="dropdown-item" href="addUser.php">Add User</a>
                         <a class="dropdown-item" href="users.php">Manage Users</a>
                         <a class="dropdown-item" href="profile.php">Profile</a>
